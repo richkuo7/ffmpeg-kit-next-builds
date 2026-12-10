@@ -2,13 +2,15 @@
   "$comment": [
     "Single source of truth for the FFmpeg engine the app links against (issue #270).",
     "build-ffmpeg-engine.ts, verify-ffmpeg-engine.ts and plugins/ffmpeg-kit-plugin.js all",
-    "read this file. Four copies of these values are sanctioned because a manifest, a",
+    "read this file. src/engine/__tests__/support/build-ffmpeg-desktop.ts reads",
+    "engine.ffmpeg.version and refuses to build the desktop FFmpeg of the engine tests",
+    "at any other version.",
+    "Three copies of these values are sanctioned because a manifest, a",
     "bundled screen and a document cannot read JSON at the moment they are used:",
     "package.json's dependency URL, src/constants/Attributions.ts's repository URL,",
-    "docs/ffmpeg-engine-build.md's pin table, and the engine versions in CLAUDE.md and",
-    "docs/video-export-pipeline.md. Every one of them is coupled back to this file by",
-    "src/lib/ffmpeg-pin-copies.test.ts or src/lib/ffmpeg-attribution.test.ts, so a bump",
-    "that misses one fails the suite. Add no further copy.",
+    "and docs/ffmpeg-engine-build.md's pin table. Keep every copy in step with this",
+    "file by hand. verify-ffmpeg-engine.ts checks the package.json dependency URL.",
+    "Add no further copy.",
     "artifacts.*.sha256 identifies the bytes we published. It is not a bit-reproducibility",
     "check: FFmpeg embeds its configure line, and that line carries the build directory and",
     "a build-date stamp. Verification refuses anything that is not the published artifact."
@@ -16,17 +18,17 @@
   "engine": {
     "project": "FFmpegKitNext",
     "repository": "https://github.com/arthenica/ffmpeg-kit-next.git",
-    "tag": "v8.1.1",
-    "commit": "1022763a9488f0995db6505d4d4142347714758d",
-    "version": "8.1.1",
+    "tag": "v9.0.2",
+    "commit": "9f04bf1e3c97def70b98e198cb80a57b43ef5b45",
+    "version": "9.0.2",
     "license": "LGPL-3.0",
     "reactNativePackage": "ffmpeg-kit-next-react-native",
     "ffmpeg": {
-      "version": "8.1.2",
-      "sourceId": "n8.1.2"
+      "version": "9.0.2",
+      "sourceId": "n9.0.2"
     },
     "platformFloors": {
-      "ios": "12.1",
+      "ios": "15.0",
       "androidApiLevel": 24
     }
   },
@@ -39,22 +41,26 @@
       "recipe.",
       "Tags read v<upstream version>-<rebuild number> and are never moved: each names an",
       "exact set of bytes, so any rebuild takes the next number.",
-      "The in-app attributions screen repeats this URL; src/lib/ffmpeg-attribution.test.ts",
-      "fails if the two ever disagree."
+      "The in-app attributions screen repeats this URL. Keep the two in agreement."
     ],
     "repository": "https://github.com/richkuo7/ffmpeg-kit-next-builds",
-    "releaseTag": "v8.1.1-1",
-    "assetUrl": "https://github.com/richkuo7/ffmpeg-kit-next-builds/releases/download/v8.1.1-1/ffmpeg-kit-next-react-native-8.1.1.tgz"
+    "releaseTag": "v9.0.2-1",
+    "assetUrl": "https://github.com/richkuo7/ffmpeg-kit-next-builds/releases/download/v9.0.2-1/ffmpeg-kit-next-react-native-9.0.2.tgz"
   },
   "build": {
     "$comment": [
       "No --enable-gpl anywhere. The GPL-only extras of the retired full-gpl build",
       "(libx264, libx265, libxvid, vid.stab, rubberband) are unreferenced in this",
       "codebase, so the flag buys nothing and costs the whole GPL exposure.",
-      "--enable-libass transitively enables freetype, fribidi, fontconfig, harfbuzz,",
+      "v9.0.2 renamed every library and architecture flag (--enable-lib-libass,",
+      "--disable-arch-arm64e). Names below are the help text at tag v9.0.2.",
+      "--enable-lib-libass transitively enables freetype, fribidi, fontconfig, harfbuzz,",
       "expat, libuuid and libiconv (scripts/function.sh, enable_library libass).",
       "freetype and fontconfig are still listed explicitly so a future libass change",
-      "cannot silently drop the drawtext= dependency."
+      "cannot silently drop the drawtext= dependency.",
+      "--speed removes --enable-small from the FFmpeg configure step. It does not",
+      "change the -Oz / -Os flags the iOS and Android library scripts still pass.",
+      "No --enable-gpl and no --enable-nonfree. libvpx, zimg and dav1d are permissive."
     ],
     "ios": {
       "script": "./nix-ios.sh",
@@ -62,17 +68,21 @@
       "requiresXcodeAtLeast": 26,
       "flags": [
         "--xcframework",
-        "--disable-arm64e",
-        "--disable-arm64-mac-catalyst",
-        "--disable-x86-64-mac-catalyst",
-        "--enable-ios-videotoolbox",
-        "--enable-ios-audiotoolbox",
-        "--enable-ios-zlib",
-        "--enable-ios-bzip2",
-        "--enable-ios-libiconv",
-        "--enable-libass",
-        "--enable-freetype",
-        "--enable-fontconfig"
+        "--disable-arch-arm64e",
+        "--disable-arch-arm64-mac-catalyst",
+        "--disable-arch-x86-64-mac-catalyst",
+        "--enable-lib-ios-videotoolbox",
+        "--enable-lib-ios-audiotoolbox",
+        "--enable-lib-ios-zlib",
+        "--enable-lib-ios-bzip2",
+        "--enable-lib-ios-libiconv",
+        "--enable-lib-libass",
+        "--enable-lib-freetype",
+        "--enable-lib-fontconfig",
+        "--enable-lib-libvpx",
+        "--enable-lib-zimg",
+        "--enable-lib-dav1d",
+        "--speed"
       ],
       "$archComment": [
         "x86-64 is the Intel simulator slice. It is built even though no shipped app",
@@ -90,14 +100,18 @@
       "script": "./nix-android.sh",
       "profile": "android-r27d",
       "flags": [
-        "--disable-x86",
-        "--disable-arm-v7a",
-        "--enable-android-zlib",
-        "--enable-android-media-codec",
-        "--enable-libiconv",
-        "--enable-libass",
-        "--enable-freetype",
-        "--enable-fontconfig"
+        "--disable-arch-x86",
+        "--disable-arch-arm-v7a",
+        "--enable-lib-android-zlib",
+        "--enable-lib-android-media-codec",
+        "--enable-lib-libiconv",
+        "--enable-lib-libass",
+        "--enable-lib-freetype",
+        "--enable-lib-fontconfig",
+        "--enable-lib-libvpx",
+        "--enable-lib-zimg",
+        "--enable-lib-dav1d",
+        "--speed"
       ],
       "architectures": [
         "arm-v7a-neon",
@@ -122,16 +136,19 @@
     "zlib": "PNG overlay stills and mov/mp4 handling",
     "bzip2": "freetype and fontconfig support",
     "libiconv": "text encoding for libass and fontconfig",
-    "android-media-codec": "Android hardware decode; the Android encoder path is tracked separately in issue #43"
+    "android-media-codec": "Android hardware decode; the Android encoder path is tracked separately in issue #43",
+    "libvpx": "libvpx-vp9 decoder, so a WebM overlay keeps its alpha plane",
+    "zimg": "zscale filter, the second HDR route of issue #627",
+    "dav1d": "libdav1d software AV1 decoder for phones with no AV1 hardware decoder"
   },
   "artifacts": {
     "ios": {
       "path": "ios/Frameworks",
-      "sha256": "e3087c65f2e5140e14e0687674e1d31dff8a4c8ae792bb0c960ae64e96a030bd"
+      "sha256": "adbb46ca5ba35bdfe33dbf72cb8c03ba7ca2bd365f38294a30fb86b3e24d379c"
     },
     "android": {
       "path": "android/libs-maven",
-      "sha256": "1948bb7d464e73e8febe97f1f1250e002c71078e55ecdec96cf4ae938e34fd10"
+      "sha256": "9108c71320f857e4ef8e6b91c55980de10b56749a6b678314b3e5aa32155150a"
     }
   }
 }
